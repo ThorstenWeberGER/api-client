@@ -33,7 +33,7 @@ def test_simple():
 
     # Assert that the responses match the expected values.
     assert resp1.json() == {"error": "not found"}
-    assert resp1.status_code == 403
+    assert resp1.status_code == 404
 
     assert resp2.status_code == 200
     assert resp2.request.method == "PUT"

@@ -118,7 +118,7 @@ class APIError(Exception):
     """Exception raised for HTTP errors and response parse failures.
 
     Attributes:
-        status (int): HTTP status code, or ``None`` for parse-only failures.
+        status (int): HTTP status code, or ``None`` for network failures.
         body: Parsed response body (dict or list) or raw bytes when the
             body could not be decoded as JSON.
     """

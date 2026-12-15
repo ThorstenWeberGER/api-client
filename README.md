@@ -269,7 +269,7 @@ from api_client import APIClient, APIError
 try:
     data = client.get("/protected-resource")
 except APIError as e:
-    print(e.status)   # HTTP status code (int), or None for network/parse failures
+    print(e.status)   # HTTP status code (int), or None for network failures
     print(e.body)     # parsed dict/list, raw bytes, or str error message
     print(e)          # human-readable message with remediation hint
 ```
