@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>api_client hero banner</title>
+<!--
+  Source for docs/hero-banner.png. Regenerate with:
+      python docs/render_banner.py
+  (renders this file at 1200x420 CSS px, 2x scale -> 2400x840 PNG)
+
+  Message: one Python file that handles rate limits, retries and pagination
+  for any REST API, and turns every failure into one APIError. The diagram is
+  the real request path in api_client.py (_throttle, session.request with
+  _LoggingRetry, JSON parse, status check) and the three real paginate()
+  modes with their stop rules, as the README describes them.
+
+  Colours follow the README's architecture diagram: amber = the request()
+  call (the accent), blue = retry, purple = pagination, red = APIError,
+  green = a successful return.
+-->
+<style>
+  :root {
+    --ink: #e6e9ef;
+    --ink-soft: #a3acbb;
+    --line: #2c2a26;
+    --amber: #f59e0b;
+    --amber-bright: #fbbf24;
+    --amber-soft: #fde68a;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --red: #f87171;
+    --green: #4ade80;
+    --white: #f6f5f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 420px; }
+  body {
+    font-family: "Inter", "Segoe UI", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(620px 400px at 76% 30%, rgba(245,158,11,.16) 0%, rgba(245,158,11,0) 66%),
+      radial-gradient(520px 320px at 96% 96%, rgba(167,139,250,.14) 0%, rgba(167,139,250,0) 70%),
+      radial-gradient(520px 360px at 4% 8%, rgba(96,165,250,.06) 0%, rgba(96,165,250,0) 70%),
+      linear-gradient(135deg, #08090c 0%, #0c0d10 55%, #13110d 100%);
+  }
+  .banner {
+    width: 1200px; height: 420px; position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 1fr 592px; align-items: center;
+    gap: 28px; padding: 0 60px;
+  }
+  /* faint dot grid on the left */
+  .banner::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(230,233,239,.22) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(100deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,0) 46%);
+    -webkit-mask-image: linear-gradient(100deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,0) 46%);
+  }
+  .copy { position: relative; z-index: 2; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--amber-bright);
+    background: rgba(245,158,11,.10);
+    border: 1px solid rgba(245,158,11,.40);
+    border-radius: 999px; padding: 7px 15px 7px 11px; margin-bottom: 18px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber-bright); box-shadow: 0 0 9px var(--amber-bright); }
+  h1 {
+    font-family: "JetBrains Mono", Consolas, monospace; font-weight: 800;
+    font-size: 64px; line-height: 1; letter-spacing: -2px; color: var(--white);
+  }
+  h1 span { color: var(--amber); }
+  .tagline { margin-top: 14px; font-size: 25px; line-height: 1.25; font-weight: 500; color: var(--ink); letter-spacing: -.2px; }
+  .tagline em { font-style: normal; color: var(--amber-soft); }
+  .sub { margin-top: 12px; font-size: 16px; line-height: 1.5; color: var(--ink-soft); max-width: 480px; }
+  .sub code {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 14px; color: var(--amber-soft);
+    background: rgba(245,158,11,.12); padding: 1px 5px; border-radius: 4px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+  .chip {
+    font-family: "JetBrains Mono", Consolas, monospace; font-size: 12.5px; color: var(--ink);
+    border: 1px solid var(--line); background: rgba(22,21,19,.88);
+    border-radius: 6px; padding: 5px 9px;
+  }
+  .chip b { color: var(--amber-bright); font-weight: 600; }
+
+  .art { position: relative; z-index: 1; height: 372px; }
+  .art svg { width: 100%; height: 100%; overflow: visible; }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+  .sans { font-family: "Inter", "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+<div class="banner">
+
+  <div class="copy">
+    <div class="eyebrow"><span class="dot"></span>Python REST client</div>
+    <h1>api<span>_</span>client</h1>
+    <p class="tagline">Rate limits, retries and pagination in <em>one Python file</em>.</p>
+    <p class="sub">Set it up with keyword arguments, then call <code>get()</code> or <code>paginate()</code>. Every failure raises one <code>APIError</code> with the HTTP status and a hint on what to check.</p>
+    <div class="chips">
+      <span class="chip"><b>1</b> file</span>
+      <span class="chip"><b>3</b> pagination modes</span>
+      <span class="chip"><b>4</b> retries on 429 and 5xx</span>
+    </div>
+  </div>
+
+  <div class="art">
+    <svg viewBox="0 0 592 372" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="soft" x="-25%" y="-25%" width="150%" height="160%">
+          <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.5"/>
+        </filter>
+        <marker id="arrAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#f59e0b"/>
+        </marker>
+        <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#60a5fa"/>
+        </marker>
+        <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#f87171"/>
+        </marker>
+        <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#4ade80"/>
+        </marker>
+      </defs>
+
+      <!-- ================= CARD 1: one request ================= -->
+      <g filter="url(#soft)">
+        <rect x="10" y="4" width="572" height="182" rx="16" fill="#15140f" stroke="#2c2a26"/>
+      </g>
+      <text x="34" y="28" class="sans" font-size="12" font-weight="700" letter-spacing="1.3" fill="#fbbf24">EVERY CALL GOES THROUGH request()</text>
+      <text x="558" y="28" text-anchor="end" class="mono" font-size="11" fill="#8f97a6">client.get("/users/42")</text>
+      <line x1="34" y1="40" x2="558" y2="40" stroke="#26241f" stroke-width="1.5"/>
+
+      <!-- four steps -->
+      <g class="mono" font-size="11.5" font-weight="700">
+        <rect x="34"  y="54" width="120" height="50" rx="7" fill="#231c0d" stroke="#a16207"/>
+        <text x="44"  y="74" fill="#fde68a">_throttle()</text>
+        <rect x="176" y="54" width="130" height="50" rx="7" fill="#0f1b2e" stroke="#3b82f6"/>
+        <text x="186" y="74" fill="#bfdbfe">session.request</text>
+        <rect x="328" y="54" width="100" height="50" rx="7" fill="#1a1a1c" stroke="#52525b"/>
+        <text x="338" y="74" fill="#e4e4e7">parse JSON</text>
+        <rect x="450" y="54" width="108" height="50" rx="7" fill="#1a1a1c" stroke="#52525b"/>
+        <text x="460" y="74" fill="#e4e4e7">check status</text>
+      </g>
+      <g class="sans" font-size="10.5" fill="#a3acbb">
+        <text x="44"  y="93">waits out rate_delay</text>
+        <text x="186" y="93">via _LoggingRetry</text>
+        <text x="338" y="93">best effort</text>
+        <text x="460" y="93">2xx or error</text>
+      </g>
+      <g stroke="#f59e0b" stroke-width="1.4">
+        <line x1="154" y1="79" x2="174" y2="79" marker-end="url(#arrAmber)"/>
+        <line x1="306" y1="79" x2="326" y2="79" marker-end="url(#arrAmber)"/>
+        <line x1="428" y1="79" x2="448" y2="79" marker-end="url(#arrAmber)"/>
+      </g>
+
+      <!-- retry loop under session.request -->
+      <path d="M214,104 C214,126 270,126 270,108" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#arrBlue)"/>
+      <rect x="34" y="130" width="272" height="42" rx="7" fill="#0d1726" stroke="#1e3a5f"/>
+      <text x="46" y="147" class="mono" font-size="10.5" fill="#93c5fd">retry on 429 500 502 503 504</text>
+      <text x="46" y="163" class="sans" font-size="10.5" fill="#a3acbb">backoff 0 s, 2 s, 4 s, 8 s; honours Retry-After</text>
+
+      <!-- outcomes from check status -->
+      <path d="M478,104 C478,120 446,128 432,138" stroke="#f87171" stroke-width="1.4" fill="none" marker-end="url(#arrRed)"/>
+      <path d="M530,104 C530,116 534,124 535,128" stroke="#4ade80" stroke-width="1.4" fill="none" marker-end="url(#arrGreen)"/>
+      <rect x="328" y="140" width="122" height="32" rx="7" fill="#2a1214" stroke="#ef4444"/>
+      <text x="340" y="160" class="mono" font-size="11" font-weight="700" fill="#fecaca">raise APIError</text>
+      <rect x="462" y="130" width="94" height="42" rx="7" fill="#0f2418" stroke="#22c55e"/>
+      <text x="472" y="147" class="sans" font-size="10.5" font-weight="700" fill="#4ade80">2xx</text>
+      <text x="472" y="163" class="mono" font-size="10.5" fill="#bbf7d0">dict or list</text>
+
+      <!-- ================= CARD 2: paginate ================= -->
+      <g filter="url(#soft)">
+        <rect x="10" y="198" width="572" height="170" rx="16" fill="#15140f" stroke="#2c2a26"/>
+      </g>
+      <text x="34" y="222" class="sans" font-size="12" font-weight="700" letter-spacing="1.3" fill="#a78bfa">ONE paginate(), THREE MODES</text>
+      <text x="558" y="222" text-anchor="end" class="mono" font-size="11" fill="#8f97a6">mode="cursor" | "offset" | "page"</text>
+      <line x1="34" y1="234" x2="558" y2="234" stroke="#26241f" stroke-width="1.5"/>
+
+      <g>
+        <rect x="34"  y="246" width="166" height="92" rx="8" fill="#1a1530" stroke="#6d28d9"/>
+        <rect x="213" y="246" width="166" height="92" rx="8" fill="#1a1530" stroke="#6d28d9"/>
+        <rect x="392" y="246" width="166" height="92" rx="8" fill="#1a1530" stroke="#6d28d9"/>
+      </g>
+      <g class="mono" font-size="12.5" font-weight="700" fill="#ddd6fe">
+        <text x="46"  y="268">cursor</text>
+        <text x="225" y="268">offset</text>
+        <text x="404" y="268">page</text>
+      </g>
+      <g class="mono" font-size="10.5" fill="#c4b5fd">
+        <text x="46"  y="290">?cursor=&lt;token&gt;</text>
+        <text x="225" y="290">offset += page_size</text>
+        <text x="404" y="290">?page=1, 2, 3</text>
+      </g>
+      <g class="sans" font-size="10.5" fill="#a3acbb">
+        <text x="46"  y="310">stops: no cursor,</text>
+        <text x="46"  y="325">or an empty page</text>
+        <text x="225" y="310">stops: empty, partial</text>
+        <text x="225" y="325">page, offset &gt;= total</text>
+        <text x="404" y="310">stops: empty or</text>
+        <text x="404" y="325">partial page</text>
+      </g>
+      <text x="34" y="356" class="sans" font-size="11" fill="#a3acbb">All three yield one page at a time and stop early at <tspan class="mono" fill="#fde68a">max_rows</tspan>.</text>
+    </svg>
+  </div>
+
+</div>
+</body>
+</html>
