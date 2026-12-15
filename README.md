@@ -1,3 +1,5 @@
+![api_client: rate limits, retries and pagination in one Python file. A diagram shows every call passing through _throttle(), session.request with retries on 429 and 5xx (backoff 0, 2, 4, 8 s), a JSON parse and a status check that returns a dict or list or raises APIError. Below it, the three paginate() modes, cursor, offset and page, with their stop rules](docs/hero-banner.png)
+
 # api_client: generic REST API client
 
 A minimal, self-contained HTTP client for REST APIs.
