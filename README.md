@@ -62,7 +62,7 @@ for page in client.paginate("/events", max_rows=500):
 try:
     client.get("/protected")
 except APIError as e:
-    print(e.status, e)   # 401  [GET /protected] HTTP 401 — Authentication failed ...
+    print(e.status, e)   # 401  [GET /protected] HTTP 401 — Authentication credentials were missing ...
 ```
 
 ## Constructor arguments
@@ -125,7 +125,8 @@ client = APIClient(
     base_url        = "https://api.example.com",
     api_key         = os.environ.get("API_KEY", ""),
     pagination_mode = "cursor",
-    cursor_key      = "next_cursor",   # or "after", "page_token", etc.
+    cursor_key      = "next_cursor",   # response key; dot paths like "paging.next.after" work
+    cursor_param    = "cursor",        # or "after", "page_token", etc.
     limit_param     = "limit",
 )
 
@@ -227,7 +228,7 @@ while True:
 
 Some APIs, most notably HubSpot CRM search, use `POST` to fetch paginated data. They expect the cursor for the next page in the **POST body**, not as a query parameter.
 
-For these, use the `search()` method with two extra constructor params:
+For these, use the `search()` method. Two constructor params control its cursor:
 
 - `cursor_body_key` (default `"after"`): the key in the POST body that carries the next-page cursor.
 - `cursor_key`: supports **dot-notation paths** (e.g., `"paging.next.after"`) to reach nested cursor values in the response.
@@ -277,12 +278,20 @@ except APIError as e:
 
 | Condition | `status` | Message includes |
 |---|---|---|
-| 401, 403 | `401` / `403` | "Authentication failed. Check your API key or token (env var '...')." |
-| 404 | `404` | "Endpoint not found. Verify the path and resource ID." |
-| 500-599 | `5xx` | "Server error. Retry later or check the API status page." |
-| Other 4xx | `4xx` | "Client error. Check request parameters or body." + response preview |
+| 400 | `400` | "The server rejected the request as malformed or missing required fields. Check the request body and parameters against the API documentation. Response: ..." |
+| 401 | `401` | "Authentication credentials were missing or rejected by the server. Pass a valid API key via the 'api_key' argument (env var '...')." |
+| 403 | `403` | "Access to this resource was denied despite valid credentials. Your account lacks the required permission; check the API's access-control settings or contact the API owner." |
+| 404 | `404` | "The requested resource does not exist at this path. Verify the path and resource ID are correct and the resource has not been deleted." |
+| 422 | `422` | "The request was understood but the data failed validation. Review the field requirements and constraints for this endpoint. Response: ..." |
+| 429 | `429` | "The API rejected this request because the rate limit was reached. Increase 'rate_delay' to add more spacing between requests, or reduce concurrency." |
+| 500 | `500` | "The server encountered an internal error processing the request. This is a bug on the API's side; report it to the maintainer or check their status page." |
+| 502, 503, 504 | `502` / `503` / `504` | "The API gateway or upstream service is temporarily unavailable. Wait a few minutes and retry, or check the API status page." |
+| Other 4xx | `4xx` | "Client error: the server could not process this request. Check the request parameters and body. Response: ..." |
+| Other 5xx | `5xx` | "The server returned an unexpected error. Retry later or check the API status page." |
 | Non-JSON body on 2xx | `2xx` | "Response is not valid JSON. Got: ..." + byte preview |
 | Network error (ConnectionError, Timeout, max retries exhausted) | `None` | "Request failed — ConnectionError: ..." |
+
+The client retries 429, 500, 502, 503 and 504 first. When those retries run out, `status` holds the last HTTP status and the message ends with "(failed after N retries)".
 
 ## Logging
 
@@ -377,7 +386,7 @@ An error case is visible at any log level:
 
 ```
 2024-01-15 10:23:01 INFO  GET /orders → HTTP 401
-2024-01-15 10:23:01 ERROR [GET /orders] HTTP 401 — Authentication failed. Check your API key or token (env var 'API_KEY').
+2024-01-15 10:23:01 ERROR [GET /orders] HTTP 401 — Authentication credentials were missing or rejected by the server. Pass a valid API key via the 'api_key' argument (env var 'API_KEY').
 ```
 
 ## Method reference
@@ -391,7 +400,7 @@ An error case is visible at any log level:
 | `post(path, data, params)` | Shorthand for POST requests |
 | `put(path, data, params)` | Shorthand for PUT requests |
 | `patch(path, data, params)` | Shorthand for PATCH requests |
-| `delete(path, params)` | Shorthand for DELETE requests |
+| `delete(path, data, params)` | Shorthand for DELETE requests |
 | `graphql(query, variables, path)` | Execute a GraphQL query via POST |
 | `paginate(path, params, page_size, mode, max_rows)` | Generator that yields pages; supports cursor, offset, and page modes |
 | `search(path, body, page_size, max_rows)` | POST-based cursor pagination (HubSpot-style) |
@@ -446,7 +455,7 @@ flowchart TD
 
             subgraph RG["Request Layer"]
                 THROTTLE["_throttle()\ngap = rate_delay - elapsed since last call\nSleeps only the remaining gap\nFirst call never sleeps (_last_call starts at 0.0)"]
-                ERRMSG["_http_error_msg()\n401 or 403 → check API key hint\n404 → verify path hint\n5xx → retry later hint\nother 4xx → shows response preview"]
+                ERRMSG["_http_error_msg()\n401 → pass a valid API key hint\n403 → missing permission hint\n404 → verify path hint\n429 → increase rate_delay hint\n5xx → status page hint\n400, 422, other 4xx → adds the response body"]
                 CALL["request(method, path, data, params)\n1. _throttle()\n2. session.request() retried by _LoggingRetry\n3. parse JSON best-effort\n4. non-2xx → _http_error_msg() → raise APIError\nReturns dict or list on success"]
             end
 
@@ -464,7 +473,7 @@ flowchart TD
         end
     end
 
-    CALLER["main.py — Caller\nAPIClient(base_url=..., api_key=..., ...)\nclient.get() / client.post() / client.request()\nclient.paginate() / client.graphql() / client.search()\ntry/except APIError"]
+    CALLER["Caller: your script\nAPIClient(base_url=..., api_key=..., ...)\nclient.get() / client.post() / client.request()\nclient.paginate() / client.graphql() / client.search()\ntry/except APIError"]
 
     U -->|extends| LR
     LR -->|used in| BUILD
@@ -543,29 +552,45 @@ Raising `APIError` passes the error to the caller, but not every caller logs it;
 ## File structure
 
 ```
-best_practice/api_client/
-├── api_client.py        # APIClient class and APIError exception — import this
-├── main.py              # Entry point: configures client, runs a demo against jsonplaceholder
-├── test_api_client.py   # 31 unit tests covering the 6 test classes
-└── requirements.txt     # requests, python-dotenv
+api-client/
+├── api_client.py                # APIClient class and APIError exception: import this
+├── main.py                      # Entry point: configures client, runs a demo against jsonplaceholder
+├── requirements.txt             # requests, responses, pytest, tenacity, dotenv
+├── test_api_client.py           # 69 unit tests in 10 test classes
+├── test_error_responses.py      # 25 tests of the error message for each HTTP error class
+├── test_responses.py            # demo of the responses library, written for pytest
+├── test_magic_mock.py           # short MagicMock demo script, no tests
+├── retry_examples.py            # retry examples with the tenacity library
+├── responses_cheatsheet.md      # cheat sheet for the responses library
+├── technical_info_test_mock.md  # notes on using MagicMock in API unit tests
+├── docs/                        # hero banner (HTML, PNG) and render_banner.py
+├── CLAUDE.md                    # codebase guide for AI assistants
+└── README.md
 ```
 
 ## Running tests
 
 ```bash
 python -m unittest test_api_client.py -v
+python -m unittest test_error_responses.py -v
 ```
 
-Tests use only the standard library (`unittest`, `unittest.mock`) and make no network calls. The six test classes cover:
+These two files use only the standard library (`unittest`, `unittest.mock`) and make no network calls. `test_responses.py` is different: it is a short demo of the third-party `responses` library, written for pytest.
+
+The 10 test classes in `test_api_client.py` cover:
 
 | Class | What is tested |
 |---|---|
 | `TestRateLimiting` | First call does not sleep; subsequent calls sleep only the remaining gap |
+| `TestHttpMethods` | `get()`, `post()`, `put()`, `patch()`, `delete()` and `request()` send the right HTTP method; params and the JSON body are passed through |
 | `TestUrlEncoding` | Params dict is passed intact to requests (spaces, ampersands, multiple keys) |
 | `TestHttpErrors` | 401, 403, 404, 422, 500 each raise `APIError` with the right message; network errors raise `APIError` with `status=None` |
 | `TestPagination` | All three modes stop correctly; cursor token forwarded on second call |
 | `TestJsonParseFailure` | Non-JSON and invalid UTF-8 bodies raise `APIError` with a preview |
 | `TestMaxRows` | `max_rows` cap stops pagination early and truncates the final page correctly |
+| `TestGraphQL` | `graphql()` posts to `/graphql` or a custom path, sends the query and variables, returns the parsed response and logs a warning when the response has `errors` |
+| `TestSearchPagination` | `search()` sends POST with the body and `limit` as JSON, follows a nested cursor, sends the cursor in the body of the next request, and stops on empty results or at `max_rows` |
+| `TestDeepGet` | `_deep_get()` reads flat and dot-notation keys, returns the default for missing keys or non-dict input, and returns falsy values such as `0` |
 
 ## Future improvements
 
